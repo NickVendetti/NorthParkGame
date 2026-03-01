@@ -33,6 +33,148 @@ window.SouthPark = (() => {
   // Screen shake
   let shakeAmount = 0;
 
+  // ── Audio (Web Audio API — procedural, no audio files needed) ─────────────
+  let _audioCtx = null;
+  let _windNode = null;
+
+  function audioCtx() {
+    if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return _audioCtx;
+  }
+
+  function playThrowWhoosh() {
+    const ctx = audioCtx();
+    const dur = 0.18;
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(1200, ctx.currentTime);
+    flt.frequency.linearRampToValueAtTime(600, ctx.currentTime + dur);
+    flt.Q.value = 0.8;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    src.connect(flt); flt.connect(gain); gain.connect(ctx.destination);
+    src.start();
+  }
+
+  function playSnowballSplat() {
+    const ctx = audioCtx();
+    const dur = 0.18;
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 400;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    src.connect(flt); flt.connect(gain); gain.connect(ctx.destination);
+    src.start();
+  }
+
+  function playGoldenSparkle() {
+    const ctx = audioCtx(); const t = ctx.currentTime;
+    [0, 0.06, 0.12].forEach((offset, i) => {
+      const osc = ctx.createOscillator(); osc.type = 'sine';
+      osc.frequency.setValueAtTime(600 + i * 200, t + offset);
+      osc.frequency.linearRampToValueAtTime(1200 + i * 200, t + offset + 0.2);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.12, t + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.25);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t + offset); osc.stop(t + offset + 0.3);
+    });
+  }
+
+  function playGoldenBoom() {
+    const ctx = audioCtx(); const t = ctx.currentTime;
+    const osc = ctx.createOscillator(); osc.type = 'sine';
+    osc.frequency.setValueAtTime(120, t);
+    osc.frequency.exponentialRampToValueAtTime(40, t + 0.5);
+    const gOsc = ctx.createGain();
+    gOsc.gain.setValueAtTime(0.5, t);
+    gOsc.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    osc.connect(gOsc); gOsc.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.5);
+
+    const dur = 0.4;
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const nSrc = ctx.createBufferSource(); nSrc.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 300;
+    const gN = ctx.createGain();
+    gN.gain.setValueAtTime(0.4, t);
+    gN.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    nSrc.connect(flt); flt.connect(gN); gN.connect(ctx.destination);
+    nSrc.start(t);
+  }
+
+  function playPlayerHurt() {
+    const ctx = audioCtx(); const t = ctx.currentTime;
+    const osc = ctx.createOscillator(); osc.type = 'sine';
+    osc.frequency.setValueAtTime(300, t);
+    osc.frequency.exponentialRampToValueAtTime(120, t + 0.2);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.25, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.22);
+  }
+
+  function playReloadClick() {
+    const ctx = audioCtx(); const t = ctx.currentTime;
+    [0, 0.07, 0.14].forEach(offset => {
+      const dur = 0.04;
+      const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const flt = ctx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = 2000;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.15, t + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + offset + dur);
+      src.connect(flt); flt.connect(gain); gain.connect(ctx.destination);
+      src.start(t + offset);
+    });
+  }
+
+  function playWaveFanfare() {
+    const ctx = audioCtx(); const t = ctx.currentTime;
+    [523, 659, 784, 1047].forEach((freq, i) => {
+      const osc = ctx.createOscillator(); osc.type = 'square'; osc.frequency.value = freq;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, t + i * 0.12);
+      gain.gain.linearRampToValueAtTime(0.1, t + i * 0.12 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.22);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t + i * 0.12); osc.stop(t + i * 0.12 + 0.25);
+    });
+  }
+
+  function startWindAmbience() {
+    if (_windNode) return;
+    const ctx = audioCtx();
+    const bufSize = ctx.sampleRate * 3;
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+    _windNode = ctx.createBufferSource();
+    _windNode.buffer = buf; _windNode.loop = true;
+    const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.value = 200; flt.Q.value = 0.5;
+    const gain = ctx.createGain(); gain.gain.value = 0.04;
+    _windNode.connect(flt); flt.connect(gain); gain.connect(ctx.destination);
+    _windNode.start();
+  }
+
+  function stopWindAmbience() {
+    if (_windNode) { try { _windNode.stop(); } catch(e) {} _windNode = null; }
+  }
+
   // ── Public API ─────────────────────────────────────────────────────────────
   // Kyle's arm — attached to camera so it's always visible in first-person
   let kyleArm;
@@ -486,8 +628,8 @@ window.SouthPark = (() => {
       tdz: throwDir.z,
     };
 
-    if (canShoot)  { shootCooldown  = 0.35; armThrowTimer = 0.35; }
-    if (canGolden) { goldenCooldown = 0.5;  armThrowTimer = 0.5;  }
+    if (canShoot)  { shootCooldown  = 0.35; armThrowTimer = 0.35; playThrowWhoosh(); }
+    if (canGolden) { goldenCooldown = 0.5;  armThrowTimer = 0.5;  playGoldenSparkle(); }
     threw = false; threwGolden = false; reloadReq = false;
 
     // ── Animate Kyle's arm ────────────────────────────────────────────────
@@ -586,13 +728,18 @@ window.SouthPark = (() => {
       if (fx.dmg) {
         shakeAmount = 0.6;
         flashDamage();
+        playPlayerHurt();
+      } else if (fx.gold) {
+        playGoldenBoom();
+        spawnHitPop(fx.x, fx.y, fx.z, fx.who);
       } else {
+        playSnowballSplat();
         spawnHitPop(fx.x, fx.y, fx.z, fx.who);
       }
     });
 
     // Wave banner
-    if (u.wclr) showBanner('❄️  WAVE ' + u.wave + ' CLEAR!  +300 BONUS  ❄️', '#4af');
+    if (u.wclr) { showBanner('❄️  WAVE ' + u.wave + ' CLEAR!  +300 BONUS  ❄️', '#4af'); playWaveFanfare(); }
 
     // Game over
     if (u.over) triggerGameOver(u.sc, u.wave);
@@ -750,6 +897,7 @@ window.SouthPark = (() => {
 
     gameState = 'playing';
     if (kyleArm) kyleArm.visible = true;
+    startWindAmbience();
     showBanner("❄️  WAVE 1  —  GET 'EM, KYLE!  ❄️", '#4af');
 
     canvas().requestPointerLock();
@@ -769,6 +917,7 @@ window.SouthPark = (() => {
 
   function triggerGameOver(score, wave) {
     gameState = 'gameover';
+    stopWindAmbience();
     document.getElementById('hud').style.display          = 'none';
     document.getElementById('gameover-screen').style.display = 'flex';
     document.getElementById('go-score').textContent       = 'SCORE: ' + score;
@@ -784,7 +933,7 @@ window.SouthPark = (() => {
         if (gameState === 'playing') pauseGame();
         else if (gameState === 'paused') resumeGame();
       }
-      if (e.code === 'KeyR' && gameState === 'playing') reloadReq = true;
+      if (e.code === 'KeyR' && gameState === 'playing') { reloadReq = true; playReloadClick(); }
       if (e.code === 'KeyQ' && gameState === 'playing') {
         const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
         throwDir     = { x: dir.x, y: dir.y, z: dir.z };
