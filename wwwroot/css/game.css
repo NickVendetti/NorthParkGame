@@ -1,0 +1,238 @@
+/* ── Global reset ───────────────────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; }
+canvas { display: block; }
+
+/* ── Overlay screens ────────────────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 15, 30, 0.88);
+  z-index: 100;
+  font-family: 'Trebuchet MS', 'Arial', sans-serif;
+}
+.overlay-box {
+  background: rgba(20, 25, 45, 0.96);
+  border: 2px solid rgba(100, 180, 255, 0.35);
+  border-radius: 14px;
+  padding: 2.2rem 2.8rem;
+  text-align: center;
+  max-width: 480px;
+  width: 90%;
+  box-shadow: 0 0 40px rgba(60, 120, 220, 0.3);
+}
+
+/* ── Typography ─────────────────────────────────────────────────────── */
+.sp-logo {
+  font-size: 1.1rem;
+  letter-spacing: 5px;
+  color: #88ccff;
+  margin-bottom: 0.4rem;
+  text-transform: uppercase;
+}
+.game-title {
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  color: #fff;
+  text-shadow: 0 0 18px rgba(100,180,255,0.7);
+  margin-bottom: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+.tagline {
+  color: #99aacc;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 1.4rem;
+}
+
+/* ── Controls box ───────────────────────────────────────────────────── */
+.controls-box {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(100,160,255,0.2);
+  border-radius: 8px;
+  padding: 1rem 1.4rem;
+  margin-bottom: 1.6rem;
+  text-align: left;
+}
+.ctrl-title {
+  color: #88ccff;
+  font-size: 0.75rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 0.7rem;
+  font-weight: bold;
+}
+.ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: #ccc;
+  font-size: 0.9rem;
+  margin-bottom: 0.35rem;
+}
+.key {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-family: monospace;
+  color: #ffd;
+  min-width: 80px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+/* ── Button ─────────────────────────────────────────────────────────── */
+.big-btn {
+  background: linear-gradient(135deg, #1a6fcc, #0d3f88);
+  color: #fff;
+  border: 1px solid rgba(120, 180, 255, 0.5);
+  padding: 0.75rem 2.2rem;
+  font-size: 1.15rem;
+  font-weight: bold;
+  border-radius: 50px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  box-shadow: 0 0 18px rgba(40,100,220,0.4);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.big-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px rgba(40,120,255,0.6);
+}
+
+/* ── Game Over extras ───────────────────────────────────────────────── */
+.big-score {
+  font-size: 2.2rem;
+  color: #ffd700;
+  text-shadow: 0 0 16px rgba(255,200,0,0.6);
+  margin: 0.6rem 0;
+  font-weight: bold;
+}
+.go-wave {
+  color: #aabbcc;
+  font-size: 0.95rem;
+  margin-bottom: 1.4rem;
+}
+
+/* ── HUD ─────────────────────────────────────────────────────────────── */
+#hud {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  font-family: 'Trebuchet MS', 'Arial', sans-serif;
+}
+
+/* Crosshair */
+#crosshair {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 24px; height: 24px;
+}
+#crosshair::before, #crosshair::after {
+  content: ''; position: absolute;
+  background: rgba(255,255,255,0.82);
+  border-radius: 2px;
+}
+#crosshair::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+#crosshair::after  { height: 2px; width: 100%; top: 50%;  transform: translateY(-50%); }
+
+/* Top bar */
+#hud-top {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between;
+  padding: 16px 22px;
+  background: linear-gradient(rgba(0,0,0,0.55), transparent);
+  font-size: 1.3rem; font-weight: bold; color: #fff;
+}
+#score-panel { text-shadow: 0 0 8px rgba(100,180,255,0.8); }
+#wave-panel  { text-shadow: 0 0 8px rgba(100,200,100,0.8); color: #aef; }
+
+/* Bottom bar */
+#hud-bot {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding: 16px 22px;
+  background: linear-gradient(transparent, rgba(0,0,0,0.6));
+}
+.hud-card {
+  background: rgba(10, 20, 40, 0.82);
+  border: 1px solid rgba(100,160,255,0.3);
+  border-radius: 8px;
+  padding: 10px 16px;
+  color: #fff;
+  min-width: 140px;
+}
+.hud-lbl {
+  font-size: 0.68rem;
+  letter-spacing: 2px;
+  color: #88bbff;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.hp-wrap {
+  background: rgba(255,255,255,0.1);
+  border-radius: 4px;
+  height: 10px;
+  width: 150px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+#hp-bar {
+  height: 100%; border-radius: 4px;
+  background: #44cc44;
+  transition: width 0.12s, background 0.3s;
+}
+#hp-num { font-size: 0.9rem; color: #ccc; }
+#ammo-icons {
+  font-size: 1rem;
+  color: #aaddff;
+  letter-spacing: 1px;
+  line-height: 1.6;
+  word-break: break-all;
+  max-width: 200px;
+}
+
+/* Wave banner */
+#wave-banner {
+  position: absolute; top: 36%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-weight: bold;
+  color: #4af;
+  text-shadow: 0 0 20px rgba(0,180,255,0.8);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Damage flash */
+#dmg-flash {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  transition: background 0.08s;
+}
+
+/* Hit popups */
+.hit-pop {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.75);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-family: 'Trebuchet MS', sans-serif;
+  border: 1px solid rgba(255,255,255,0.2);
+  animation: popFade 2s ease forwards;
+  pointer-events: none;
+  z-index: 50;
+  white-space: nowrap;
+}
+@keyframes popFade {
+  0%   { opacity: 1; transform: translate(-50%, -50%); }
+  60%  { opacity: 1; transform: translate(-50%, calc(-50% - 20px)); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% - 40px)); }
+}

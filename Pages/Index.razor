@@ -1,0 +1,119 @@
+@page "/"
+@inject IJSRuntime JS
+@using SouthParkSnowball.Game
+@using System.Text.Json
+@implements IAsyncDisposable
+
+<PageTitle>South Park: Snowball Fight!</PageTitle>
+
+<!-- Full-screen canvas (Three.js renders here) -->
+<canvas id="game-canvas" style="display:block;width:100vw;height:100vh;"></canvas>
+
+<!-- HUD overlay (updated via JS, not Blazor re-render) -->
+<div id="hud" style="display:none;">
+    <div id="hud-top">
+        <div id="score-panel">SCORE: <span id="score-val">0</span></div>
+        <div id="wave-panel">WAVE <span id="wave-val">1</span></div>
+    </div>
+    <div id="hud-bot">
+        <div class="hud-card">
+            <div class="hud-lbl">HEALTH</div>
+            <div class="hp-wrap"><div id="hp-bar"></div></div>
+            <div id="hp-num">200 HP</div>
+        </div>
+        <div class="hud-card" id="ammo-card">
+            <div class="hud-lbl">SNOWBALLS &nbsp;<span style="font-size:0.65rem;color:#88bbff">[CLICK] throw · [R] reload</span></div>
+            <div id="ammo-icons"></div>
+            <!-- Reload progress bar (hidden when not reloading) -->
+            <div id="reload-wrap" style="display:none;margin-top:6px;">
+                <div style="font-size:0.68rem;color:#ffcc44;letter-spacing:2px;margin-bottom:3px;">RELOADING...</div>
+                <div style="background:rgba(255,255,255,0.1);border-radius:4px;height:6px;width:150px;">
+                    <div id="reload-bar" style="height:100%;border-radius:4px;background:#ffcc44;width:0%;transition:width 0.1s;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="hud-card" id="golden-card">
+            <div class="hud-lbl">GOLDEN BALLS &nbsp;<span style="font-size:0.65rem;color:#88bbff">[Q] throw · AOE stun!</span></div>
+            <div id="golden-icons"></div>
+        </div>
+    </div>
+    <div id="wave-banner"></div>
+    <div id="hit-banner"></div>
+    <div id="crosshair"></div>
+    <div id="dmg-flash"></div>
+</div>
+
+<!-- Start screen -->
+<div id="start-screen" class="overlay">
+    <div class="overlay-box">
+        <div class="sp-logo">❄️ SOUTH PARK ❄️</div>
+        <h1 class="game-title">SNOWBALL FIGHT!</h1>
+        <p class="tagline">You are <strong style="color:#3a8">Kyle</strong>.<br>Cartman, Stan, Kenny &amp; Butters are out to get you.<br>Pelt them first!</p>
+        <div class="controls-box">
+            <div class="ctrl-title">CONTROLS</div>
+            <div class="ctrl-row"><span class="key">W A S D</span><span>Move</span></div>
+            <div class="ctrl-row"><span class="key">MOUSE</span><span>Look around</span></div>
+            <div class="ctrl-row"><span class="key">CLICK</span><span>Throw snowball</span></div>
+            <div class="ctrl-row"><span class="key">R</span><span>Reload snowballs</span></div>
+            <div class="ctrl-row"><span class="key">Q</span><span>⭐ Golden snowball (AOE stun!)</span></div>
+            <div class="ctrl-row"><span class="key">ESC</span><span>Pause</span></div>
+        </div>
+        <button class="big-btn" id="start-btn">▶ START GAME</button>
+    </div>
+</div>
+
+<!-- Pause screen -->
+<div id="pause-screen" class="overlay" style="display:none;">
+    <div class="overlay-box">
+        <h1 class="game-title" style="color:#ffd700;">⏸ PAUSED</h1>
+        <button class="big-btn" id="resume-btn">▶ RESUME</button>
+    </div>
+</div>
+
+<!-- Game over screen -->
+<div id="gameover-screen" class="overlay" style="display:none;">
+    <div class="overlay-box">
+        <h1 class="game-title" style="color:#cc2222;">KYLE GOT KNOCKED OUT!</h1>
+        <p class="tagline">Cartman's gonna be so smug about this.</p>
+        <div class="big-score" id="go-score">SCORE: 0</div>
+        <div class="go-wave" id="go-wave">Reached Wave 1</div>
+        <button class="big-btn" id="restart-btn">🔄 PLAY AGAIN</button>
+    </div>
+</div>
+
+@code {
+    private DotNetObjectReference<Index>? _ref;
+    private readonly GameEngine _engine = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _ref = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("SouthPark.init", _ref);
+    }
+
+    /// <summary>
+    /// Called by JavaScript each animation frame.
+    /// Processes all C# game logic, returns the new state as JSON.
+    /// </summary>
+    [JSInvokable]
+    public string Tick(string inputJson)
+    {
+        var input  = JsonSerializer.Deserialize<InputState>(inputJson)!;
+        var update = _engine.Tick(input);
+        return JsonSerializer.Serialize(update);
+    }
+
+    /// <summary>Called by JavaScript when the player clicks Start / Restart.</summary>
+    [JSInvokable]
+    public void StartGame()
+    {
+        _engine.Reset();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _ref?.Dispose();
+        await JS.InvokeVoidAsync("SouthPark.destroy");
+    }
+}
